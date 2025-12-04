@@ -1,0 +1,366 @@
+---
+title: "LinearRegressionPaper_FraminghamDataset"
+author: "Maya Murad"
+date: "2025-03-05"
+output:
+  html_document:
+    df_print: paged
+  word_document: default
+  pdf_document: default
+---
+
+1) Possible influential points between SYSBP and all predictor variables of interest.
+```{r}
+FrameHam <- read.csv("C:/Users/17739/Documents/Lin Reg 408/Data/Framingham1200.csv")
+
+# Convert categorical variables to factors
+FrameHam$GENDER <- as.factor(FrameHam$GENDER)
+FrameHam$CURSMOKE <- as.factor(FrameHam$CURSMOKE)
+FrameHam$DIABETES <- as.factor(FrameHam$DIABETES)
+FrameHam$ANGINA <- as.factor(FrameHam$ANGINA)
+FrameHam$HOSPMI <- as.factor(FrameHam$HOSPMI)
+FrameHam$ANYCHD <- as.factor(FrameHam$ANYCHD)
+FrameHam$STROKE <- as.factor(FrameHam$STROKE)
+FrameHam$CVD <- as.factor(FrameHam$CVD)
+FrameHam$EDUC <- as.factor(FrameHam$EDUC)
+FrameHam$HYPERTEN <- as.factor(FrameHam$HYPERTEN)
+
+sum(!complete.cases(FrameHam))
+#Since there are 142 incomplete cases of particpant information, we will be working with 1057 cases of information for the preprocessing steps.
+
+model_allvars <- lm(SYSBP~. - RANDID - AGE.GROUP, data = FrameHam)
+plot(fitted(model_allvars), rstudent(model_allvars))
+#Most of the points are between -2 and 2. BUT there are a handful of points above 2. Notably, there is a point that has a studentized residual a little above 6. Clearly, this is a relatively high observation when compared to its prediction scaling for the standard deviation and leverage.
+
+# Step 1: Get studentized residuals
+rstud <- rstudent(model_allvars)
+
+# Step 2: Identify the observation number with the highest absolute residual
+id_ALLVARS <- which.max(abs(rstud))# gives the position in the model's data
+# tells which observation in the studentized residuals in the highest
+id_ALLVARS
+#Observation 404 is a highest
+n<- nrow(model_allvars$model)
+#number of obs
+k <- 18
+#number of predictors in our model
+alpha <- 0.01
+crit <- qt(1-alpha/2, n-1-k) # a quantile from the t-dist is what we'll be comparing out observation to
+#alpha/2 for two tailed testing since we are interested in both high and low residuals
+crit
+abs(rstud)[id_ALLVARS] > crit
+#The studentized residual for observation 404 is larger than the critical value. Therefore, observation 404 should be removed from the dataset.
+
+# Step 3: Get the actual row name of the outlier in the original data
+outlier_rowname <- rownames(model_allvars$model)[id_ALLVARS]
+
+# Step 4: Remove that row *by name* from the original dataset
+FrameHam_cleaned <- FrameHam[!(rownames(FrameHam) %in% outlier_rowname), ]
+
+# Step 5: Refit the model with cleaned data
+model_allvars1 <- lm(SYSBP ~ . - RANDID - AGE.GROUP, data = FrameHam_cleaned)
+
+nrow(model_allvars$model)
+#1057 cases used 
+nrow(model_allvars1$model)
+#1056 cases used -- outlier successfully removed
+
+#Now Lets look at a studentized residual plot without the outlier
+plot(fitted(model_allvars1), rstudent(model_allvars1))
+#Most of the points are between -2 and 2. BUT there are a handful of points above 2 still. Notably, there is a point that has a studentized residual a little above 4. Clearly, this is a relatively high observation when compared to its prediction scaling for the standard deviation and leverage.
+
+
+    #PART 2 OF POTENTIAL OUTLIER ANALYSIS
+
+# Step 1: Get studentized residuals
+rstud2 <- rstudent(model_allvars1)
+
+# Step 2: Identify the observation number with the highest absolute residual
+id_ALLVARS2 <- which.max(abs(rstud2)) # gives the position in the model's data
+# tells which observation in the studentized residuals in the highest
+id_ALLVARS2
+#Observation 767 is a highest
+n<- nrow(model_allvars1$model)
+#number of obs with 1 outlier already removed
+k <- 18
+alpha <- 0.01
+crit <- qt(1-alpha/2, n-1-k) # a quantile from the t-dist is what we'll be comparing out observation to
+crit
+abs(rstud2)[id_ALLVARS2] > crit
+#The studentized residual for observation 767 is larger than the critical value. Therefore, observation 767 should not be removed from the dataset.
+
+# Step 3: Get the actual row name of the outlier in the original data
+outlier_rowname2 <- rownames(model_allvars1$model)[id_ALLVARS2]
+
+# Step 4: Remove that row *by name* from the original dataset
+FrameHam_cleaned2 <- FrameHam_cleaned[!(rownames(FrameHam_cleaned) %in% outlier_rowname2), ]
+
+# Step 5: Refit the model with cleaned data
+model_allvars2 <- lm(SYSBP ~ . - RANDID - AGE.GROUP, data = FrameHam_cleaned2)
+  
+nrow(model_allvars1$model)
+#1056 cases used 
+nrow(model_allvars2$model)
+#1055 cases used -- outlier successfully removed
+
+#Now Lets look at a studentized residual plot without both outliers
+plot(fitted(model_allvars2), rstudent(model_allvars2))
+#Again, most of the points are between -2 and 2. BUT there are a handful of points above 2 still. Notably, there is a point that has a studentized residual a little above 4. Clearly, this is a relatively high observation when compared to its prediction scaling for the standard deviation and leverage.
+
+    #PART 3 OF POTENTIAL OUTLIER ANALYSIS
+
+# Step 1: Get studentized residuals
+rstud3 <- rstudent(model_allvars2)
+
+# Step 2: Identify the observation number with the highest absolute residual
+id_ALLVARS3 <- which.max(abs(rstud3)) # gives the position in the model's data
+# tells which observation in the studentized residuals in the highest
+id_ALLVARS3
+#Observation 739 is a highest
+n<- nrow(model_allvars2$model)
+k <- 18
+alpha <- 0.01
+crit <- qt(1-alpha/2, n-1-k) # a quantile from the t-dist is what we'll be comparing out observation to
+crit
+abs(rstud3)[id_ALLVARS3] > crit
+#The studentized residual for observation 739 is larger than the critical value. Therefore, observation 739 should not be removed from the dataset.
+
+# Step 3: Get the actual row name of the outlier in the original data
+outlier_rowname3 <- rownames(model_allvars2$model)[id_ALLVARS3]
+
+# Step 4: Remove that row *by name* from the original dataset
+FrameHam_cleaned3 <- FrameHam_cleaned2[!(rownames(FrameHam_cleaned2) %in% outlier_rowname3), ]
+
+# Step 5: Refit the model with cleaned data
+model_allvars3 <- lm(SYSBP ~ . - RANDID - AGE.GROUP, data = FrameHam_cleaned3)
+  
+nrow(model_allvars2$model)
+#1055 cases used 
+nrow(model_allvars3$model)
+#1054 cases used -- outlier successfully removed
+
+#Now Lets look at a studentized residual plot without both outliers
+plot(fitted(model_allvars3), rstudent(model_allvars3))
+
+#We will stop here.
+
+mod_max <- model_allvars3
+
+```
+
+Summary Statistics
+```{r}
+summary(FrameHam_cleaned3[, !(names(FrameHam_cleaned3) %in% c("RANDID", "AGE.GROUP"))])
+```
+
+
+
+Checking for homoskedasticity and normality for predictors of interest
+```{r}
+#a) Homoskedasticity 
+#H0: residuals have constant variance
+#HA: residuals have non-constant variance (heteroskedastic)
+plot(mod_max,1)
+library(lmtest)
+bptest(mod_max)
+#Since the points seem not very spread out on the plot and the bp test p-value = 6.63e-15 < alpha = 0.05, we reject the null and conclude heteroskedasticity -- assumption fails
+
+#b) Normality 
+# H0: Residuals are normally distributed.
+# HA: Residuals are not normally distributed.
+plot(mod_max,2)
+ks.test(rstandard(mod_max),"pnorm")
+#points on the QQ plot seem to follow the strait line well in the center but have high deviations at the right tail (could be more potential outliers) and with p-value = 0.003021 < alpha = 0.05, we reject the null hypothesis and therefore, the residuals are not normally distributed -- assumption fails.
+
+#Given these failed assumptions, we will take a look at the relationships between the quantitative variables and SYSBP to see if there is a different non-linear relationship present that could fix the failure of both assumptions.
+
+
+```
+
+
+
+1b) Plot Systolic Blood Pressure (SYSBP) vs each quantitative predictor. Does the relationship appear linear/are polynomial terms necessary.
+```{r}
+#a) SYSBP vs. DIABP
+library(ggplot2)
+ggplot(FrameHam_cleaned3 , aes(x=DIABP,y=SYSBP)) + geom_point() 
+#The data seems linear.No polynomial term seems necessary.
+
+#b) SYSBP vs. BMI
+ggplot(FrameHam_cleaned3 , aes(x=BMI,y=SYSBP)) + geom_point() 
+#The data seems linear.No polynomial term seems necessary.
+
+#c) SYSBP vs. AGE
+ggplot(FrameHam_cleaned3 , aes(x=AGE,y=SYSBP)) + geom_point() 
+#The data seems linear.No polynomial term seems necessary.
+
+#d) SYSBP vs. TOTCHOL
+ggplot(FrameHam_cleaned3 , aes(x=TOTCHOL,y=SYSBP)) + geom_point() 
+#The data seems non-linear. A quartic or cubic polynomial term seem necessary.
+
+#e) SYSBP vs. CIGPDAY
+ggplot(FrameHam_cleaned3 , aes(x=CIGPDAY,y=SYSBP)) + geom_point() 
+#The data seems non-linear. A quartic or cubic polynomial term seem necessary.
+
+#f) SYSBP vs. GLUCOSE
+ggplot(FrameHam_cleaned3 , aes(x=GLUCOSE,y=SYSBP)) + geom_point() 
+#The data seems non-linear. A quartic or cubic polynomial term seem necessary.
+
+#g) SYSBP vs. HEARTRTE
+ggplot(FrameHam_cleaned3 , aes(x=HEARTRTE,y=SYSBP)) + geom_point() 
+#The data seems slightly non-linear. A quartic or cubic polynomial term seem necessary.
+
+```
+
+Linearizing the data (assumptions test) - Linear max model
+```{r}
+FrameHam_subset <- FrameHam_cleaned3[, !(names(FrameHam_cleaned3) %in% c("RANDID", "AGE.GROUP"))]
+
+# Convert categorical variables to factors once again
+FrameHam_subset$GENDER <- as.factor(FrameHam_subset$GENDER)
+FrameHam_subset$CURSMOKE <- as.factor(FrameHam_subset$CURSMOKE)
+FrameHam_subset$DIABETES <- as.factor(FrameHam_subset$DIABETES)
+FrameHam_subset$ANGINA <- as.factor(FrameHam_subset$ANGINA)
+FrameHam_subset$HOSPMI <- as.factor(FrameHam_subset$HOSPMI)
+FrameHam_subset$ANYCHD <- as.factor(FrameHam_subset$ANYCHD)
+FrameHam_subset$STROKE <- as.factor(FrameHam_subset$STROKE)
+FrameHam_subset$CVD <- as.factor(FrameHam_subset$CVD)
+FrameHam_subset$EDUC <- as.factor(FrameHam_subset$EDUC)
+FrameHam_subset$HYPERTEN <- as.factor(FrameHam_subset$HYPERTEN)
+
+#max model with reasonably incorporated polynomial and interaction terms based on scatterplots and intuition. 
+model_max_lin <- lm(SYSBP ~ .*. + I(TOTCHOL^2) + I(TOTCHOL^3) + I(CIGPDAY^2) + I(CIGPDAY^3) + I(GLUCOSE^2) + I(GLUCOSE^3) + I (HEARTRTE^2) + I(HEARTRTE^3), data = FrameHam_subset)
+
+```
+
+
+Check for linear model assumptions
+```{r}
+#a) Homoskedasticity 
+#H0: residuals have constant variance
+#HA: residuals have non-constant variance (heteroskedastic)
+plot(model_max_lin,1)
+library(lmtest)
+bptest(model_max_lin)
+#Since the points do not seem decently spread out on the plot (maybe a horn shape), and the bp test p-value = 0.002548 < alpha = 0.05, so we reject the null and conclude heteroskedasticity -- assumption fails. However, it is an improvement from our original model without polynomial or interaction terms. 
+
+#b) Normality 
+# H0: Residuals are normally distributed.
+# HA: Residuals are not normally distributed.
+plot(model_max_lin,2)
+ks.test(rstandard(model_max_lin),"pnorm")
+#points on the QQ plot seem to follow the strait line well in the center and has a slight right tail deviation (could be more potential outliers), but with p-value = 0.1729 > alpha = 0.05, we reject the null hypothesis and therefore, the residuals are  normally distributed -- assumption holds.This is an improvement from our original model without polynomial or interaction terms. However, the graph could look better. 
+
+#Since we did not pass both of our assumptions we will try a model with a log transformed response variable since the residual plot seems to have a horn-shape and the QQplot has a right skew.
+
+```
+
+
+Linearizing the data (assumptions test) - Log-Linear max model
+```{r}
+model_max_log <- lm(log(SYSBP) ~ .*. + I(TOTCHOL^2) + I(TOTCHOL^3) + I(CIGPDAY^2) + I(CIGPDAY^3) + I(GLUCOSE^2) + I(GLUCOSE^3) + I (HEARTRTE^2) + I(HEARTRTE^3), data = FrameHam_subset)
+
+#a) Homoskedasticity 
+#H0: residuals have constant variance
+#HA: residuals have non-constant variance (heteroskedastic)
+plot(model_max_log,1)
+library(lmtest)
+bptest(model_max_log)
+#The points seem more spread out on the plot, but the bp test p-value = p-value = 0.2063 > alpha = 0.05, so we fail to reject the null and conclude no heteroskedasticity -- assumption holds. A significant improvement from our linear regression model.
+
+#b) Normality 
+# H0: Residuals are normally distributed.
+# HA: Residuals are not normally distributed.
+plot(model_max_log,2)
+ks.test(rstandard(model_max_log),"pnorm")
+#points on the QQ plot follow the strait line very well overall and with p-value = 0.4904 > alpha = 0.05, we fail to reject the null hypothesis and therefore, the residuals are  normally distributed -- assumption holds. A significant improvement from our linear regression model
+
+```
+
+
+Log-linear max model put through variable selection 
+```{r}
+#once again, model_max_log <- lm(log(SYSBP) ~ .*. + I(TOTCHOL^2) + I(TOTCHOL^3) + I(CIGPDAY^2) + I(CIGPDAY^3) + I(GLUCOSE^2) + I(GLUCOSE^3) + I (HEARTRTE^2) + I(HEARTRTE^3), data = FrameHam_subset)
+
+model_best_log <- step(model_max_log, direction = "both")
+#Starting AIC = -5099.63, last step AIC = -5306.66
+
+formula(model_best_log) #optimal log model
+AIC(model_best_log)
+#Final model AIC = -2313.542, which is very low and a good sign.  
+
+```
+
+
+Log-linear max model with extra polynomial terms to redo variable selection
+```{r}
+model_max_logb <- lm(log(SYSBP) ~ .*. + I(TOTCHOL^2) + I(TOTCHOL^3) + I(CIGPDAY^2) + I(CIGPDAY^3) + I(GLUCOSE^2) + I(GLUCOSE^3) + I (HEARTRTE^2) + I(HEARTRTE^3) + I(BMI^2) + I(BMI^3), data = FrameHam_subset)
+
+model_best_logb <- step(model_max_logb, direction = "both")
+#Starting AIC = -5097.59, last step AIC = -5304.14
+
+formula(model_best_logb)
+AIC(model_best_logb)
+#Final model AIC = -2311.016
+
+#AIC for this model is slightly higher than the first tested log-linear model. So we won't be moving forward with the variables chosen in this model. 
+
+```
+
+
+VIF test for log-linear model without extra polynomial terms
+```{r}
+optimal_log_model <- model_best_log
+
+library(car)
+vif(optimal_log_model, type = 'predictor') #tests for multicollinearity
+#Paying attention to the final column GVIF^(1/(2*Df)), because this adjusts for the degrees of freedom added to the model, since all GVIF's 1<VIF_j<5 there is no issue of multicolinearity in the data set.
+
+```
+
+Assumptions check - Optimal Log-Linear model
+```{r}
+#a) Homoskedasticity 
+#H0: residuals have constant variance
+#HA: residuals have non-constant variance (heteroskedastic)
+plot(optimal_log_model, 1)
+library(lmtest)
+bptest(optimal_log_model)
+#The points seem to have reasonably constant variance and no curve present on the plot, but the bp test p-value = p-value = 1.582e-06 < alpha = 0.05, so numerically we reject the null and conclude heteroskedasticity -- assumption holds. However BP tests are sensitive to large data sets so we may lean more on the plots for verification. Based on the plot -- assumption holds.
+
+#b) Normality 
+# H0: Residuals are normally distributed.
+# HA: Residuals are not normally distributed.
+plot(optimal_log_model,2)
+ks.test(rstandard(optimal_log_model),"pnorm")
+#points on the QQ plot follow the strait line well with a slight upper tail deviation and with p-value = 0.3673 > alpha = 0.05, we fail to reject the null hypothesis and therefore, the residuals are normally distributed -- assumption holds.
+
+#Inferences made from this model are considered reliable. 
+
+```
+
+
+Regression Model - Coefficients
+```{r}
+#Hyp test for individual coefficients
+#H0: Bi = 0 
+#Ha: Bi ≠ 0 
+#Note, this is done for every term in the model and the t-value & p-value is output in the summary() function
+#Since p-value(i) = # > alpha = 0.05, we fail to reject the null hypothesis and conclude that we do not have a significant log-linear relationship between SYSBP and i for i = GENDERMale, AGE, BMI, GLUCOSE, DIABETES1, HEARTRTE, HEARTRTE^2, GENDERMale:HEARTRTE, AGE:BMI, AGE:HEARTRTE, CIGPDAY:TOTCHOL, CIGPDAY:HOSPMI1, AND AGE:HYPERTEN1.
+
+#Hyp test for overall model coefficients
+#H0: All Bj = 0 for j = 1,2,3, ...42
+#Ha: At least one Bj ≠ 0 for j = 1,2,3, ...42
+#F-stat = 80.67, p-value = 2.2e-16 < alpha = 0.05, we reject the null hypothesis and conclude that the log-linear model predicting SYSBP with at least one of the explanatory variables in the model is statistically significant. 
+
+summary(optimal_log_model)
+#gives coefficients and their direction, and Adj R^2
+
+paste("log(SYSBP) =", paste(
+  round(coef(optimal_log_model), 5),
+  names(coef(optimal_log_model)),
+  collapse = " + "
+))
+
+```
+
